@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}{{ car.name }} · Лот № {{ a.id|code }}{% endblock %}
+{% block main %}
+{% set gallery = [('hero', 'Вид спереди'), ('side', 'Вид сбоку'), ('rear', 'Вид сзади'), ('cabin', 'Салон'), ('detail', 'Колесо')] %}
+{% set mine = a.top and a.top.bidder == user %}
+{% set available = state.cash[user] + (a.price if mine and not a.closed else 0) %}
+{% set ratio = a.quantity|pct(car.supply) %}
+{% set noun = 'Ставка победителя' if a.closed and a.top else 'Текущая ставка' if a.top else 'Начальная цена' %}
+{% macro graph(id, w, h) %}
+  {% set points = [] %}
+  {% for bid in a.bids %}
+    {% set x = (loop.index0 * w / (a.bids|length-1))|round(2) %}
+    {% set y = (h - (bid.amount - a.bids[0].amount) / (a.price - a.bids[0].amount) * h)|round(2) %}
+    {% set _ = points.append(x|string ~ ',' ~ y|string) %}
+  {% endfor %}
+  <svg class="graph" viewBox="-4 -5 {{ w+10 }} {{ h+13 }}" role="img" aria-label="Изменение цены от {{ a.bids[0].amount|num }} до {{ a.price|num }} рублей">
+    <defs><linearGradient id="{{ id }}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3879ff" stop-opacity=".24"/><stop offset="100%" stop-color="#3879ff" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polygon points="0,{{h+8}} {{points|join(' ')}} {{w}},{{h+8}}" fill="url(#{{ id }})"/>
+    <polyline points="{{points|join(' ')}}" stroke="#2868ff" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="{{w}}" cy="0" r="3.3" fill="#2868ff"/>
+  </svg>
+{% endmacro %}
+<div class="crumbs"><a href="/auctions">Аукционы</a>{{ icon('right',14) }}<span>Лот № {{ a.id|code }}</span></div>
+<div class="title-row">
+  <div class="lot-title"><h1>{{ car.name }}</h1>{{ status(a) }}</div>
+  <div class="tools">
+    <button class="square" data-like="{{ a.id }}" aria-label="В избранное" title="В избранное">{{ icon('heart',21) }}</button>
+    <button class="square" data-share="{{ url_for('lot',uid=a.id) }}" aria-label="Скопировать ссылку" title="Скопировать ссылку">{{ icon('share',20) }}</button>
+  </div>
+</div>
+
+<div class="lot-grid">
+  {% if car.id == 1 %}
+  <section class="gallery" aria-label="Галерея">
+    <div class="hero">
+      <button class="hero-image" data-open="lightbox" aria-label="Увеличить изображение"><img id="photo" src="/static/img/hero.png" alt="Bugatti Chiron, вид спереди" fetchpriority="high"></button>
+      <button class="nft-tag" data-tab="tokens" data-scroll="about">{{ icon('cube',17) }} NFT #{{ car.id|code }}</button>
+      <span class="counter"><span data-counter>1</span> / {{ gallery|length }}</span>
+      <button class="expand" data-open="lightbox" aria-label="На весь экран">{{ icon('expand',20) }}</button>
+    </div>
+    <div class="thumbnails">
+      {% for file, text in gallery %}
+        <button data-photo="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="/static/img/{{file}}.png" alt="{{ text }}"></button>
+      {% endfor %}
+    </div>
+  </section>
+  <dialog id="lightbox" aria-label="Фотографии автомобиля">
+    <img id="big-photo" src="/static/img/hero.png" alt="Bugatti Chiron">
+    <button data-close class="expand" aria-label="Закрыть">{{ icon('close') }}</button>
+    <div class="lightbox-nav"><button data-move="-1" aria-label="Назад">{{ icon('left') }}</button><span><span data-counter>1</span> / {{ gallery|length }}</span><button data-move="1" aria-label="Вперёд">{{ icon('right') }}</button></div>
+  </dialog>
+  {% else %}
+    <section class="card asset-cover">
+      {{ icon('car',80) }}<h2>{{ car.name }}</h2><p>{{ car.year }} г. · {{ car.city }}</p>
+      <button class="nft-tag" data-tab="tokens" data-scroll="about">{{ icon('cube',17) }} NFT #{{ car.id|code }}</button>
+    </section>
+  {% endif %}
+
+  <section class="card bid-card">
+    <div class="price-row">
+      <div>
+        <div class="price-caption">{{ noun }} <button class="plain" data-open="rules" aria-label="Правила аукциона">{{ icon('info',16) }}</button></div>
+        <div class="price">{{ a.price|num }} ₽</div>
+      </div>
+      {% if a.bids|length > 1 %}
+        <button class="spark" data-tab="trend" data-scroll="history" aria-label="Открыть график ставок">{{ graph('mini', 108, 38) }}</button>
+      {% endif %}
+    </div>
+    {% if not a.closed %}
+      <div class="time-bar">
+        <span>{{ icon('clock',20) }} До конца торгов</span>{{ timer(a.end,now) }}
+      </div>
+    {% else %}
+      <div class="time-bar ended">{{ icon('check') }} {{ 'Вы выиграли торги' if mine else 'Победитель · ' ~ users[a.top.bidder] if a.top else 'Ставок не поступило' }}</div>
+    {% endif %}
+    <div class="terms">
+      <div class="pair"><span>Доля в лоте</span><strong>{{ a.quantity|num }} {{ car.symbol }} <span class="unit">({{ ratio }})</span></strong></div>
+      {{ pair('Цена за токен', (a.price/a.quantity)|num ~ ' ₽') }}
+      {{ pair('Шаг ставки', a.step|num ~ ' ₽') }}
+    </div>
+    {% if not a.closed and not bank %}
+    <form method="post" action="/tx/bid" id="bid-form">
+      <input type="hidden" name="auction" value="{{ a.id }}">
+      <div class="bid-label"><label for="amount">Ваша ставка</label>
+        {% if mine %}<span class="green">Вы лидируете</span>{% else %}<span>от {{ a.minimum|num }} ₽</span>{% endif %}
+      </div>
+      <div class="stepper">
+        <button type="button" aria-label="Уменьшить ставку" data-delta="-1">{{ icon('minus') }}</button>
+        <input id="amount" name="amount" autocomplete="off" inputmode="numeric" value="{{ a.minimum|num }} ₽" data-min="{{ a.minimum }}" data-step="{{ a.step }}" data-funds="{{ available }}" aria-label="Сумма ставки в рублях" maxlength="20" required>
+        <button type="button" aria-label="Увеличить ставку" data-delta="1">{{ icon('plus') }}</button>
+      </div>
+      <button class="primary wide" type="submit">{{ icon('gavel',21) }} Сделать ставку</button>
+    </form>
+    {% elif bank and not a.closed %}
+      <div class="seller-tools">
+        <p>Профиль продавца. Для ставки переключитесь на покупателя.</p>
+        <button class="primary wide" data-open="end-auction">{{ icon('gavel') }} Завершить торги</button>
+      </div>
+    {% else %}
+      <div class="seller-tools">
+        <p>Расчёт выполнен {{ a.closed|stamp }}. {% if a.top %}Доли зачислены победителю.{% else %}Доли возвращены продавцу.{% endif %}</p>
+        <a class="primary wide" href="/portfolio">{{ 'Создать новый аукцион' if bank else 'Открыть портфель' }} {{ icon('arrow',18) }}</a>
+      </div>
+    {% endif %}
+    <button class="protection" data-open="rules">{{ icon('shield',16) }} Расчёт через смарт-контракт</button>
+  </section>
+
+  <section class="card about" id="about" data-tabs>
+    <div class="tabs">
+      <button class="selected" data-tab="specs">Об автомобиле</button>
+      <button data-tab="tokens">Токенизация</button>
+      <button data-tab="docs">Документы</button>
+    </div>
+    <div data-panel="specs" class="details">
+      <div class="specs">
+        {% for sym, title, value in [('calendar','Год выпуска',car.year|string), ('gauge','Пробег',car.mileage|num ~ ' км'), ('engine','Мощность','1 500 л. с.') if car.id == 1 else ('cube','Тикер',car.symbol), ('pin','Город',car.city)] %}
+          <div>{{ icon(sym,22) }}<span>{{ title }}</span><strong>{{ value }}</strong></div>
+        {% endfor %}
+      </div>
+      <h2>Описание лота</h2>
+      <p>{{ users[seller] }} выставил на торги {{ a.quantity|num }} токенов {{ car.symbol }}. Это {{ ratio }} от выпуска долей автомобиля, изъятого по кредитному договору № {{ car.case }}.</p>
+      {{ pair('VIN',car.vin) }}{{ pair('Оценка автомобиля', car.value|num ~ ' ₽') }}
+      {{ pair('Начальная цена пакета', a.start|num ~ ' ₽') }}
+      {{ pair('Продавец', users[seller]) }}
+    </div>
+    <div data-panel="tokens" class="details" hidden>
+      <h2>{{ icon('cube') }} NFT #{{ car.id|code }} · {{ car.name }}</h2>
+      <p>NFT закрепляет в реестре уникальный VIN. Доли одного выпуска взаимозаменяемы. Собрав все доли, владелец может погасить их в обмен на NFT.</p>
+      {{ pair('Выпущено', car.supply|num ~ ' ' ~ car.symbol) }}
+      {{ pair('Один токен',1|pct(car.supply)) }}
+      {{ pair('Хранитель NFT', 'Смарт-контракт' if car.nft_owner == 'vault' else users[car.nft_owner]) }}
+      {{ pair('Доступно вам',car.balances[user]|num ~ ' ' ~ car.symbol) }}
+      <a href="/chain" class="link">Открыть блокчейн {{ icon('arrow',16) }}</a>
+    </div>
+    <div data-panel="docs" class="details" hidden>
+      <button class="document" data-open="record">{{ icon('file') }} Карточка изъятого имущества {{ icon('right',18) }}</button>
+      <button class="document" data-open="protocol">{{ icon('file') }} Протокол аукциона {{ icon('right',18) }}</button>
+      <p>Учебные выписки из локального реестра. Данные и изображения автомобиля демонстрационные.</p>
+    </div>
+  </section>
+
+  <section class="card history" id="history" data-tabs>
+    <div class="section-top">
+      <h2>История ставок <span class="count">{{ a.bids|length }}</span></h2>
+      <div class="view">
+        <button data-tab="bids" class="selected" aria-label="Список ставок">{{ icon('list',18) }}</button>
+        <button data-tab="trend" aria-label="График ставок">{{ icon('chart',18) }}</button>
+      </div>
+    </div>
+    <div data-panel="bids">
+      {% for bid in a.bids|reverse %}
+        <div class="bid-row">
+          {{ avatar(bid.bidder) }}
+          <div>{{ users[bid.bidder] }}<small>{{ bid.time|stamp('%H:%M:%S') }}{{ ' · Вы' if bid.bidder == user }}</small></div>
+          <strong>{{ bid.amount|num }} ₽</strong>
+        </div>
+      {% else %}<p>Ставок пока нет.</p>{% endfor %}
+    </div>
+    <div data-panel="trend" hidden>
+      {% if a.bids|length > 1 %}
+        <div class="graph-price">{{ a.price|num }} ₽</div>
+        {{ graph('full',350,125) }}
+        <div class="pair"><span>{{ a.bids[0].time|stamp('%H:%M:%S') }}</span><span>{{ a.top.time|stamp('%H:%M:%S') }}</span></div>
+        {{ pair('Рост к начальной цене', (a.price - a.start)|pct(a.start)) }}
+      {% else %}<p>График появится после второй ставки.</p>{% endif %}
+    </div>
+  </section>
+</div>
+{% include "lot_dialogs.html" %}
+{% endblock %}

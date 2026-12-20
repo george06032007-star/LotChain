@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Аукционы{% endblock %}
+{% block main %}
+<div class="page-head">
+  <h1>Аукционы</h1>
+  {% if bank %}<a class="primary" href="/portfolio">{{ icon('plus',18) }} Создать аукцион</a>{% endif %}
+</div>
+<div class="filters" data-filters>
+  <button class="selected" data-filter="all">Все лоты</button>
+  <button data-filter="live">Активные</button>
+  <button data-filter="closed">Завершённые</button>
+  <button data-filter="liked">{{ icon('heart',16) }} Избранное</button>
+</div>
+<div class="catalog">
+{% for a in state.auctions.values()|list|reverse %}
+  {% set car = state.assets[a.asset] %}
+  <article class="card catalog-item" data-kind="{{ 'closed' if a.closed else 'live' }}" data-id="{{ a.id }}">
+    <a class="catalog-image" href="/lots/{{ a.id }}">{{ car_image(car) }}</a>
+    <div class="catalog-content">
+      <small>Лот № {{ a.id|code }} · {{ car.city }}</small>
+      <h2><a href="/lots/{{ a.id }}">{{ car.name }} {{ icon('arrowup',18) }}</a></h2>
+      <div class="tags">{{ status(a) }}<span>{{ a.quantity|num }} {{ car.symbol }} ({{ a.quantity|pct(car.supply) }})</span></div>
+    </div>
+    <div class="catalog-price">
+      <strong>{{ a.price|num }} ₽</strong>
+      {% if not a.closed %}<span>{{ icon('clock',16) }} {{ timer(a.end,now) }}</span>
+      {% else %}<small>{{ a.closed|stamp }}</small>{% endif %}
+    </div>
+    <button class="square" data-like="{{ a.id }}" aria-label="В избранное">{{ icon('heart') }}</button>
+  </article>
+{% endfor %}
+</div>
+<div class="card empty" id="no-lots" hidden>В этой категории пока нет лотов.</div>
+{% endblock %}

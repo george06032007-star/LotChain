@@ -1,0 +1,23 @@
+# Галерея Bugatti Chiron
+
+Встроенный генератор изображений ChatGPT, режим ImageGen. Первый кадр служит визуальным образцом для остальных. Все пять изображений синтетические.
+
+## static/img/hero.png
+
+Use case: ads-marketing. Asset type: large hero photograph for a premium vehicle auction, no UI. A single real-looking production Bugatti Chiron, classic 2017 original model (NOT Super Sport), gorgeous luminous saturated French racing blue metallic front and side doors, midnight deep navy almost black carbon rear haunches, bright polished silver sweeping C trim, dark anthracite and silver fine multi-spoke alloy wheels, illuminated white quad LED headlights. Entire car shown in striking FRONT three-quarter view, low automotive photographer camera angle, front points toward the LEFT of the picture, rear recedes to the right, distinctive black Bugatti horseshoe grille with tiny red emblem. Very wide landscape 16:9 composition, full car perfectly centered horizontally, filling about 83% of width of frame with clean air at left and right, wheels fully visible; roof near top third, tires near bottom fifth. Set inside a sunlit minimal architectural photography studio with a vast pale warm light-gray concrete wall, broad diagonal patch of soft sunlight and shadow on wall behind car, gently reflective smooth light concrete floor. Crisp contact shadows, refined glossy reflections of tall windows across curved body, vibrant clear blue paint. Photoreal flagship vehicle campaign, premium editorial photography, natural materials, delicate grain, elegant uncluttered light gray background. No license plate, no people, no props, no typography, no watermark, no overlay, no border. Make it feel like a single real still from a high-end auction house catalogue.
+
+## static/img/rear.png
+
+Use case: ads-marketing. Use the reference image as the exact vehicle and studio reference. Create a different catalogue photograph of the SAME two-tone blue and black Bugatti Chiron, same wheels and tan leather cabin, same bright architectural concrete studio, matching lighting, colors and camera quality. Low REAR three-quarter view from behind the car, the rear strongly visible in foreground to the right, nose pointing to the left. Accurate, single ultra-thin full width red LED rear light line and center tailpipes of an original Chiron. Entire car visible. Landscape 16:9 format, one single full bleed photoreal editorial photo. No text, overlays, watermarks or people.
+
+## static/img/side.png
+
+Use case: ads-marketing. Use the reference image as the exact vehicle and studio reference. Create a different catalogue photograph of the SAME two-tone blue and black Bugatti Chiron, same wheels and tan leather cabin, same bright architectural concrete studio, matching lighting, colors and camera quality. Pure SIDE PROFILE of the whole car, nose facing LEFT. Camera at door handle height perpendicular to car. A precise side-on silhouette, the big polished C motif in full glory, entire car including left and right ends and both full wheels completely visible. Landscape 16:9 format, one single full bleed photoreal editorial photo. No text, overlays, watermarks or people.
+
+## static/img/cabin.png
+
+Use case: ads-marketing. Use the reference image as the exact vehicle and studio reference. Create a different catalogue photograph of the SAME two-tone blue and black Bugatti Chiron, same wheels and tan leather cabin, same bright architectural concrete studio, matching lighting, colors and camera quality. Interior view from between seats looking forward at cockpit dashboard. Centred elegant symmetrical perspective, the tan natural leather and black steering wheel with EB emblem at the left of frame, polished aluminium centre stack, exquisite tactile analog dials and blue accents, softly illuminated. No one inside. Landscape 16:9 format, one single full bleed photoreal editorial photo. No text, overlays, watermarks or people.
+
+## static/img/detail.png
+
+Use case: ads-marketing. Use the reference image as the exact vehicle and studio reference. Create a different catalogue photograph of the SAME two-tone blue and black Bugatti Chiron, same wheels and tan leather cabin, same bright architectural concrete studio, matching lighting, colors and camera quality. A tightly composed, tasteful detail photograph of the front wheel of this exact car, shiny blue front fender, black tire, entire anthracite and silver multi-spoke rim, blue brake caliper, carbon ceramic brake disc. Frame filled by the wheel on the left and blue bodywork on the right, no other car visible. Landscape 16:9 format, one single full bleed photoreal editorial photo. No text, overlays, watermarks or people.

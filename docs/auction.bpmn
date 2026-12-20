@@ -1,0 +1,302 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="urn:lotchain:auction">
+  <bpmn:message id="PriceMessage" name="Ставка" />
+  <bpmn:process id="AssetAuction" isExecutable="false" name="Токенизация и аукцион">
+    <bpmn:startEvent id="Start">
+      <bpmn:outgoing>F_Start_Check</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Check" name="Проверить карточку">
+      <bpmn:incoming>F_Start_Check</bpmn:incoming>
+      <bpmn:outgoing>F_Check_Valid</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Valid" name="Данные верны?">
+      <bpmn:incoming>F_Check_Valid</bpmn:incoming>
+      <bpmn:outgoing>F_Valid_Reject</bpmn:outgoing>
+      <bpmn:outgoing>F_Valid_Issue</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Reject" name="Отказ">
+      <bpmn:incoming>F_Valid_Reject</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Issue" name="Выпустить NFT и доли">
+      <bpmn:incoming>F_Valid_Issue</bpmn:incoming>
+      <bpmn:outgoing>F_Issue_Open</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Open" name="Зарезервировать пакет и открыть торги">
+      <bpmn:incoming>F_Issue_Open</bpmn:incoming>
+      <bpmn:outgoing>F_Open_Merge</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Merge">
+      <bpmn:incoming>F_Open_Merge</bpmn:incoming>
+      <bpmn:incoming>F_Retry_Merge</bpmn:incoming>
+      <bpmn:outgoing>F_Merge_Wait</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:eventBasedGateway id="Wait">
+      <bpmn:incoming>F_Merge_Wait</bpmn:incoming>
+      <bpmn:outgoing>F_Wait_Receive</bpmn:outgoing>
+      <bpmn:outgoing>F_Wait_EndTime</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Receive" name="Ставка">
+      <bpmn:incoming>F_Wait_Receive</bpmn:incoming>
+      <bpmn:outgoing>F_Receive_CheckBid</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="BidEvent" messageRef="PriceMessage" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="CheckBid" name="Проверить ставку и баланс">
+      <bpmn:incoming>F_Receive_CheckBid</bpmn:incoming>
+      <bpmn:outgoing>F_CheckBid_Ok</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Ok" name="Принята?">
+      <bpmn:incoming>F_CheckBid_Ok</bpmn:incoming>
+      <bpmn:outgoing>F_Ok_Accept</bpmn:outgoing>
+      <bpmn:outgoing>F_Ok_Retry</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Accept" name="Обновить ставку и резерв">
+      <bpmn:incoming>F_Ok_Accept</bpmn:incoming>
+      <bpmn:outgoing>F_Accept_Retry</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Retry">
+      <bpmn:incoming>F_Accept_Retry</bpmn:incoming>
+      <bpmn:incoming>F_Ok_Retry</bpmn:incoming>
+      <bpmn:outgoing>F_Retry_Merge</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="EndTime" name="Срок истёк">
+      <bpmn:incoming>F_Wait_EndTime</bpmn:incoming>
+      <bpmn:outgoing>F_EndTime_Settle</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEvent" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="Settle" name="Подвести итоги">
+      <bpmn:incoming>F_EndTime_Settle</bpmn:incoming>
+      <bpmn:outgoing>F_Settle_Enough</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Enough" name="Есть ставка?">
+      <bpmn:incoming>F_Settle_Enough</bpmn:incoming>
+      <bpmn:outgoing>F_Enough_Pay</bpmn:outgoing>
+      <bpmn:outgoing>F_Enough_Refund</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Pay" name="Передать пакет и выручку">
+      <bpmn:incoming>F_Enough_Pay</bpmn:incoming>
+      <bpmn:outgoing>F_Pay_Sold</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Refund" name="Вернуть пакет банку">
+      <bpmn:incoming>F_Enough_Refund</bpmn:incoming>
+      <bpmn:outgoing>F_Refund_Unsold</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Sold">
+      <bpmn:incoming>F_Pay_Sold</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Unsold">
+      <bpmn:incoming>F_Refund_Unsold</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F_Start_Check" sourceRef="Start" targetRef="Check" />
+    <bpmn:sequenceFlow id="F_Check_Valid" sourceRef="Check" targetRef="Valid" />
+    <bpmn:sequenceFlow id="F_Valid_Reject" sourceRef="Valid" targetRef="Reject" name="нет" />
+    <bpmn:sequenceFlow id="F_Valid_Issue" sourceRef="Valid" targetRef="Issue" name="да" />
+    <bpmn:sequenceFlow id="F_Issue_Open" sourceRef="Issue" targetRef="Open" />
+    <bpmn:sequenceFlow id="F_Open_Merge" sourceRef="Open" targetRef="Merge" />
+    <bpmn:sequenceFlow id="F_Merge_Wait" sourceRef="Merge" targetRef="Wait" />
+    <bpmn:sequenceFlow id="F_Wait_Receive" sourceRef="Wait" targetRef="Receive" />
+    <bpmn:sequenceFlow id="F_Receive_CheckBid" sourceRef="Receive" targetRef="CheckBid" />
+    <bpmn:sequenceFlow id="F_CheckBid_Ok" sourceRef="CheckBid" targetRef="Ok" />
+    <bpmn:sequenceFlow id="F_Ok_Accept" sourceRef="Ok" targetRef="Accept" name="да" />
+    <bpmn:sequenceFlow id="F_Accept_Retry" sourceRef="Accept" targetRef="Retry" />
+    <bpmn:sequenceFlow id="F_Ok_Retry" sourceRef="Ok" targetRef="Retry" name="нет" />
+    <bpmn:sequenceFlow id="F_Retry_Merge" sourceRef="Retry" targetRef="Merge" />
+    <bpmn:sequenceFlow id="F_Wait_EndTime" sourceRef="Wait" targetRef="EndTime" />
+    <bpmn:sequenceFlow id="F_EndTime_Settle" sourceRef="EndTime" targetRef="Settle" />
+    <bpmn:sequenceFlow id="F_Settle_Enough" sourceRef="Settle" targetRef="Enough" />
+    <bpmn:sequenceFlow id="F_Enough_Pay" sourceRef="Enough" targetRef="Pay" name="да" />
+    <bpmn:sequenceFlow id="F_Enough_Refund" sourceRef="Enough" targetRef="Refund" name="нет" />
+    <bpmn:sequenceFlow id="F_Pay_Sold" sourceRef="Pay" targetRef="Sold" />
+    <bpmn:sequenceFlow id="F_Refund_Unsold" sourceRef="Refund" targetRef="Unsold" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="AssetAuction">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="3.0" y="32.0" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Check" bpmnElement="Check">
+        <dc:Bounds x="69.0" y="20.0" width="126" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Valid" bpmnElement="Valid" isMarkerVisible="true">
+        <dc:Bounds x="249.0" y="24.0" width="52" height="52" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="222" y="0" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Reject" bpmnElement="Reject">
+        <dc:Bounds x="257.0" y="97.0" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="166" y="105" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Issue" bpmnElement="Issue">
+        <dc:Bounds x="353.0" y="20.0" width="150" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Open" bpmnElement="Open">
+        <dc:Bounds x="548.0" y="15.0" width="172" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Merge" bpmnElement="Merge" isMarkerVisible="true">
+        <dc:Bounds x="608.0" y="120.0" width="52" height="52" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Wait" bpmnElement="Wait">
+        <dc:Bounds x="608.0" y="209.0" width="52" height="52" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Receive" bpmnElement="Receive">
+        <dc:Bounds x="500.0" y="217.0" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="465" y="191" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CheckBid" bpmnElement="CheckBid">
+        <dc:Bounds x="328.0" y="205.0" width="142" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ok" bpmnElement="Ok" isMarkerVisible="true">
+        <dc:Bounds x="219.0" y="209.0" width="52" height="52" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="192" y="269" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Accept" bpmnElement="Accept">
+        <dc:Bounds x="7.0" y="205.0" width="174" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Retry" bpmnElement="Retry" isMarkerVisible="true">
+        <dc:Bounds x="68.0" y="120.0" width="52" height="52" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndTime" bpmnElement="EndTime">
+        <dc:Bounds x="616.0" y="331.0" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="581" y="376" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Settle" bpmnElement="Settle">
+        <dc:Bounds x="431.0" y="319.0" width="138" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Enough" bpmnElement="Enough" isMarkerVisible="true">
+        <dc:Bounds x="338.0" y="323.0" width="52" height="52" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="311" y="294" width="106" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Pay" bpmnElement="Pay">
+        <dc:Bounds x="126.0" y="319.0" width="158" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Refund" bpmnElement="Refund">
+        <dc:Bounds x="126.0" y="405.0" width="158" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Sold" bpmnElement="Sold">
+        <dc:Bounds x="35.0" y="331.0" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Unsold" bpmnElement="Unsold">
+        <dc:Bounds x="35.0" y="417.0" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_Start_Check_di" bpmnElement="F_Start_Check">
+        <di:waypoint x="39" y="50" />
+        <di:waypoint x="69" y="50" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Check_Valid_di" bpmnElement="F_Check_Valid">
+        <di:waypoint x="195" y="50" />
+        <di:waypoint x="249" y="50" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Valid_Reject_di" bpmnElement="F_Valid_Reject">
+        <di:waypoint x="275" y="76" />
+        <di:waypoint x="275" y="96" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="286" y="79" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Valid_Issue_di" bpmnElement="F_Valid_Issue">
+        <di:waypoint x="301" y="50" />
+        <di:waypoint x="353" y="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="310" y="27" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Issue_Open_di" bpmnElement="F_Issue_Open">
+        <di:waypoint x="503" y="50" />
+        <di:waypoint x="548" y="50" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Open_Merge_di" bpmnElement="F_Open_Merge">
+        <di:waypoint x="634" y="85" />
+        <di:waypoint x="634" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Merge_Wait_di" bpmnElement="F_Merge_Wait">
+        <di:waypoint x="634" y="172" />
+        <di:waypoint x="634" y="209" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Wait_Receive_di" bpmnElement="F_Wait_Receive">
+        <di:waypoint x="608" y="235" />
+        <di:waypoint x="536" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Receive_CheckBid_di" bpmnElement="F_Receive_CheckBid">
+        <di:waypoint x="500" y="235" />
+        <di:waypoint x="470" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CheckBid_Ok_di" bpmnElement="F_CheckBid_Ok">
+        <di:waypoint x="328" y="235" />
+        <di:waypoint x="271" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Ok_Accept_di" bpmnElement="F_Ok_Accept">
+        <di:waypoint x="219" y="235" />
+        <di:waypoint x="181" y="235" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="184" y="211" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Accept_Retry_di" bpmnElement="F_Accept_Retry">
+        <di:waypoint x="94" y="205" />
+        <di:waypoint x="94" y="172" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Ok_Retry_di" bpmnElement="F_Ok_Retry">
+        <di:waypoint x="245" y="209" />
+        <di:waypoint x="245" y="184" />
+        <di:waypoint x="163" y="184" />
+        <di:waypoint x="163" y="146" />
+        <di:waypoint x="120" y="146" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="188" y="187" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Retry_Merge_di" bpmnElement="F_Retry_Merge">
+        <di:waypoint x="94" y="120" />
+        <di:waypoint x="94" y="102" />
+        <di:waypoint x="185" y="102" />
+        <di:waypoint x="185" y="146" />
+        <di:waypoint x="608" y="146" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Wait_EndTime_di" bpmnElement="F_Wait_EndTime">
+        <di:waypoint x="634" y="261" />
+        <di:waypoint x="634" y="331" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EndTime_Settle_di" bpmnElement="F_EndTime_Settle">
+        <di:waypoint x="616" y="349" />
+        <di:waypoint x="569" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Settle_Enough_di" bpmnElement="F_Settle_Enough">
+        <di:waypoint x="431" y="349" />
+        <di:waypoint x="390" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Enough_Pay_di" bpmnElement="F_Enough_Pay">
+        <di:waypoint x="338" y="349" />
+        <di:waypoint x="284" y="349" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="293" y="326" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Enough_Refund_di" bpmnElement="F_Enough_Refund">
+        <di:waypoint x="364" y="375" />
+        <di:waypoint x="364" y="435" />
+        <di:waypoint x="284" y="435" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="372" y="398" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Pay_Sold_di" bpmnElement="F_Pay_Sold">
+        <di:waypoint x="126" y="349" />
+        <di:waypoint x="73" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Refund_Unsold_di" bpmnElement="F_Refund_Unsold">
+        <di:waypoint x="126" y="435" />
+        <di:waypoint x="73" y="435" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

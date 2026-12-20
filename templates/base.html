@@ -1,0 +1,65 @@
+{% from "ui.html" import icon, avatar, modal, pair, timer, status, field, car_image with context %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · LotChain</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body data-user="{{ user }}" data-tip="{{ tip }}" data-csrf="{{ csrf }}" data-now="{{ now }}">
+<header class="header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/"><img src="/static/mark.svg" width="38" height="38" alt="">LotChain</a>
+    <nav aria-label="Основное меню">
+      {% for endpoint, label in [('auctions','Аукционы'),('market','Рынок долей'),('portfolio','Портфель'),('explorer','Блокчейн')] %}
+        <a href="{{ url_for(endpoint) }}" {% if page == endpoint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="account">
+      <a href="/portfolio" title="Свободно на счёте" class="balance">{{ icon('wallet') }} {{ state.cash[user]|num }} ₽</a>
+      <button class="profile" data-open="profiles" aria-label="Сменить профиль" title="Сменить профиль">
+        {{ avatar(user) }}
+        <span>{{ users[user] }}<small>{{ 'Продавец' if bank else 'Покупатель' }}</small></span>
+        {{ icon('down',16) }}
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">{% block main %}{% endblock %}</main>
+<footer class="wrap">
+  <a href="/chain" class="network"><i></i>Локальная сеть · Блок № {{ blocks[-1].height }}</a>
+  <span>Учебная платформа · Все суммы условные</span>
+  <button class="link" data-open="help">Как провести торги</button>
+</footer>
+
+{% call modal("profiles", "Сменить профиль") %}
+  <p>Выберите участника для демонстрации. У каждого свой баланс и ключ подписи.</p>
+  <form action="/profile" method="post" class="profiles">
+    {% for id, name in users.items() %}
+      <button name="target" value="{{ id }}" class="profile-choice">
+        {{ avatar(id) }} <span>{{ name }}<small>{{ 'Продавец' if id == seller else 'Покупатель' }}</small></span>
+        <span class="profile-cash">{{ state.cash[id]|num }} ₽</span>
+        {% if user == id %}{{ icon('check',18) }}{% endif %}
+      </button>
+    {% endfor %}
+  </form>
+  <button class="link" data-open="help">Как провести торги {{ icon("right",16) }}</button>
+{% endcall %}
+
+{% call modal("help", "Как провести торги") %}
+  <ol class="guide">
+    <li>Откройте лот и сделайте ставку. Сумма будет зарезервирована до расчёта или следующей ставки другого участника.</li>
+    <li>Нажмите на профиль в шапке. Переключитесь на другого покупателя и повысьте ставку.</li>
+    <li>Выберите банк, откройте лот и нажмите «Завершить торги». Когда таймер истечёт, узел выполнит расчёт автоматически.</li>
+    <li>Войдите как победитель. В портфеле можно подарить доли или выставить их на продажу. Купить их можно с другого счёта на рынке.</li>
+    <li>В портфеле банка можно токенизировать новый автомобиль и запустить следующий аукцион. Все операции доступны в разделе «Блокчейн».</li>
+  </ol>
+  <p>Сеть и данные учебные. Токены учитываются только внутри этого приложения.</p>
+{% endcall %}
+<div id="toast" role="status" hidden></div>
+<button id="refresh" class="primary" hidden>{{ icon("refresh",18) }} Данные изменились. Обновить</button>
+</body>
+</html>

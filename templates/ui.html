@@ -1,0 +1,42 @@
+{% macro icon(id, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="/static/icons.svg#{{ id }}"></use></svg>
+{%- endmacro %}
+
+{% macro avatar(id) -%}
+<span class="avatar {{ id }}">{{ icon('bank', 19) if id == seller else users[id]|initials }}</span>
+{%- endmacro %}
+
+{% macro modal(id, title, extra='') -%}
+<dialog id="{{ id }}" class="{{ extra }}" aria-labelledby="{{ id }}-title">
+  <div class="modal-head"><h2 id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="plain" data-close aria-label="Закрыть">{{ icon('close') }}</button>
+  </div>
+  {{ caller() }}
+</dialog>
+{%- endmacro %}
+
+{% macro field(label, name, value='', type='text', min=1, max=1000000000000, length=60) -%}
+<label class="field">{{ label }}
+  <input type="{{ type }}" name="{{ name }}" value="{{ value }}" required
+    {% if type == 'number' %}min="{{ min }}" max="{{ max }}" step="1"{% else %}maxlength="{{ length }}"{% endif %}>
+</label>
+{%- endmacro %}
+
+{% macro car_image(car) %}
+  {% if car.id == 1 %}<img class="car-mini" src="/static/img/hero.png" alt="Bugatti Chiron">
+  {% else %}<div class="car-mini placeholder">{{ icon('car', 36) }}</div>{% endif %}
+{% endmacro %}
+
+{% macro pair(label, value) -%}
+<div class="pair"><span>{{ label }}</span><strong>{{ value }}</strong></div>
+{%- endmacro %}
+
+{% macro status(a) %}
+  {% if a.closed %}<span class="badge muted"><i></i>Торги завершены</span>
+  {% else %}<span class="badge live"><i></i>Торги идут</span>{% endif %}
+{% endmacro %}
+
+{% macro timer(end, now) %}
+  {% set delta = max(0, end - now) %}
+  <time class="countdown" data-end="{{ end }}">{{ '%02d:%02d:%02d'|format(delta//3600, delta//60%60, delta%60) }}</time>
+{% endmacro %}

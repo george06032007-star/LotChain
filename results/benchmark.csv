@@ -1,0 +1,6 @@
+run,transfers,write_seconds,transfers_per_second,mean_block_bytes,blocks_verified,verify_seconds
+1,200,3.392,59.0,631,216,0.096
+2,200,3.510,57.0,631,216,0.079
+3,200,3.519,56.8,631,216,0.091
+4,200,3.763,53.1,631,216,0.077
+5,200,4.081,49.0,631,216,0.080

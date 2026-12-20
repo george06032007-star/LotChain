@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Блокчейн{% endblock %}
+{% block main %}
+<div class="page-head">
+  <h1>Блокчейн</h1>
+  <div class="buttons">
+    <a class="secondary" href="/chain/export" download>{{ icon('download',18) }} Скачать JSON</a>
+    <button class="primary" id="verify">{{ icon('shield',18) }} Проверить цепочку</button>
+  </div>
+</div>
+<p class="intro">Локальная сеть с одним валидатором. В каждом блоке одна подписанная операция.</p>
+<div id="verification" class="notice" role="status" hidden></div>
+<div class="card stats">
+  <div><small>{{ icon('layers',18) }} Блоков в сети</small><strong>{{ blocks|length }}</strong></div>
+  <div><small>{{ icon('file',18) }} Объём блоков</small><strong>{{ (size/1024)|num }} КиБ</strong></div>
+  <div><small>{{ icon('wallet',18) }} Комиссии сети</small><strong>0 ₽</strong></div>
+  <button class="link" data-open="load">Модель нагрузки {{ icon('arrowup',17) }}</button>
+</div>
+<div class="section-top subhead"><h2>Последние блоки</h2>
+  <label class="search">{{ icon('search',17) }}<input type="search" id="search" aria-label="Поиск по блокам" placeholder="Хеш, участник, операция"></label>
+</div>
+<div class="card ledger">
+  {% for b in blocks|reverse %}
+  {% set t = b.tx %}
+  <details class="block" id="block-{{ b.height }}" data-search="{{ b.hash }} {{ actor_name(t.sender) }} {{ actions[t.action] }} {{ b.height }}">
+    <summary>
+      <span class="height">{{ icon('cube',19) }} #{{ b.height }}</span>
+      <span class="action">{{ actions[t.action] }}<small>{{ actor_name(t.sender) }}</small></span>
+      <span class="tx-data">
+        {% if t.action == 'bid' %}{{ t.args.amount|num }} ₽
+        {% elif t.action == 'mint' %}{{ t.args.supply|num }} {{ t.args.symbol }}
+        {% elif t.action == 'close' %}Лот № {{ t.args.auction|code }}
+        {% elif t.action == 'gift' %}{{ t.args.quantity|num }} шт. → {{ users[t.args.to] }}
+        {% elif 'quantity' in t.args %}{{ t.args.quantity|num }} шт.
+        {% elif 'offer' in t.args %}Предложение № {{ t.args.offer }}
+        {% elif 'asset' in t.args %}NFT #{{ t.args.asset|code }}
+        {% endif %}
+      </span>
+      <code>{{ b.hash|short }}</code><time>{{ t.time|stamp('%d.%m.%Y %H:%M:%S') }}</time>
+      {{ icon('down',17) }}
+    </summary>
+    <div class="block-details">
+      {% for label, value in [('Хеш блока',b.hash), ('Хеш предыдущего блока',t.previous), ('Хеш состояния',b.state_hash),
+          ('Открытый ключ отправителя',public[t.sender]), ('Подпись транзакции',t.signature), ('Подпись валидатора',b.seal)] %}
+        <small>{{ label }}</small><code>{{ value }}</code>
+      {% endfor %}
+      <small>Параметры операции</small><pre>{{ t.args|tojson(indent=2) }}</pre>
+      <button class="link" data-copy="{{ b.hash }}">{{ icon('copy',16) }} Скопировать хеш</button>
+    </div>
+  </details>
+  {% endfor %}
+</div>
+<p id="no-blocks" hidden>По этому запросу нет блоков.</p>
+{% call modal("load","Модель нагрузки") %}
+  <p>Один аукцион добавляет два блока для открытия и расчёта, а также по одному блоку на каждую принятую ставку.</p>
+  <div class="form-stack" id="model" data-bytes="{{ size / (blocks|length) }}">
+    {{ field('Аукционов в день','auctions',100,'number',1,1000000) }}
+    {{ field('Ставок на аукцион','bids',20,'number',0,1000000) }}
+    {{ field('Других операций в день','other',300,'number',0,1000000) }}
+    <div class="pair"><span>Блоков в день</span><strong id="daily"></strong></div>
+    <div class="pair"><span>Средняя нагрузка</span><strong id="tps"></strong></div>
+    <div class="pair"><span>Прирост за 30 дней</span><strong id="storage"></strong></div>
+  </div>
+  <p>Оценка по среднему размеру блока в этой сети. Служебные данные SQLite и резервные копии не учитываются. Комиссий нет, расходы зависят от оборудования и тарифа на электричество.</p>
+{% endcall %}
+{% endblock %}

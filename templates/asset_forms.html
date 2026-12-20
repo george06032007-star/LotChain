@@ -1,0 +1,57 @@
+{% if bank and not current and free %}
+{% call modal("auction-" ~ car.id, "Новый аукцион") %}
+  <p>{{ car.name }} · Доступно {{ free|num }} {{ car.symbol }}</p>
+  <form method="post" action="/tx/open" class="form-stack">
+    <input type="hidden" name="asset" value="{{ car.id }}">
+    {{ field('Количество токенов в лоте','quantity',min(100, free),'number',1,free) }}
+    {{ field('Начальная цена всего лота, ₽','start',max(1, car.value * min(100, free) // car.supply),'number') }}
+    {{ field('Шаг ставки, ₽','step',max(1,car.value * min(100,free) // (car.supply * 50)),'number') }}
+    <label class="field">Длительность торгов
+      <select name="duration">
+        {% for seconds, label in [(30,'30 секунд'),(60,'1 минута'),(300,'5 минут'),(3600,'1 час'),(86400,'24 часа'),(259200,'3 дня')] %}
+          <option value="{{seconds}}" {{'selected' if seconds==300}}>{{label}}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="primary wide">Открыть торги</button>
+  </form>
+{% endcall %}
+{% endif %}
+{% if free %}
+{% call modal("gift-" ~ car.id, "Подарить доли") %}
+  <p>{{ car.name }} · Свободно {{ free|num }} {{ car.symbol }}</p>
+  <form method="post" action="/tx/gift" class="form-stack">
+    <input type="hidden" name="asset" value="{{ car.id }}">
+    <label class="field">Получатель
+      <select name="to" required>
+        <option value="">Выберите участника</option>
+        {% for id, name in users.items() if id != user %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ field('Количество токенов','quantity',1,'number',1,free) }}
+    <small>После подтверждения доли сразу перейдут получателю без оплаты.</small>
+    <button class="primary wide">Подтвердить дарение</button>
+  </form>
+{% endcall %}
+
+{% call modal("list-" ~ car.id, "Продать доли") %}
+  <p>{{ car.name }} · Свободно {{ free|num }} {{ car.symbol }}</p>
+  <form method="post" action="/tx/list" class="form-stack" data-calculate>
+    <input type="hidden" name="asset" value="{{ car.id }}">
+    {{ field('Количество токенов','quantity',1,'number',1,free) }}
+    {{ field('Цена за один токен, ₽','price',max(1,car.value // car.supply),'number') }}
+    <div class="pair"><span>За все токены</span><strong data-total></strong></div>
+    <small>Доли будут в резерве до покупки или отмены предложения. Их можно выкупать частями.</small>
+    <button class="primary wide">Выставить на продажу</button>
+  </form>
+{% endcall %}
+{% endif %}
+{% if free == car.supply and not bank %}
+{% call modal("redeem-" ~ car.id, "Получить NFT") %}
+  <p>Все {{ free|num }} {{ car.symbol }} будут погашены. Вместо них вы получите единственный NFT #{{car.id|code}} на {{ car.name }}. Обратного обмена в демоверсии нет.</p>
+  <form method="post" action="/tx/redeem">
+    <input type="hidden" name="asset" value="{{ car.id }}">
+    <button class="primary wide">Погасить доли и получить NFT</button>
+  </form>
+{% endcall %}
+{% endif %}

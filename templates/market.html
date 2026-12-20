@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Рынок долей{% endblock %}
+{% block main %}
+<div class="page-head">
+  <h1>Рынок долей</h1>
+  <a href="/portfolio" class="primary">{{ icon('plus',18) }} Продать доли</a>
+</div>
+<p class="intro">Покупка по фиксированной цене. Можно выбрать любое количество доступных токенов.</p>
+{% if bank %}<div class="notice">Для покупки переключитесь на профиль покупателя.</div>{% endif %}
+{% for o in offers %}
+  {% set car = state.assets[o.asset] %}
+  <article class="card offer">
+    {{ car_image(car) }}
+    <div class="offer-asset"><h2>{{ car.name }}</h2><small>{{ users[o.owner] }}{{ ' · Вы' if o.owner == user }}</small></div>
+    <div><small>Доступно</small><strong>{{ o.quantity|num }} {{ car.symbol }}</strong></div>
+    <div><small>За токен</small><strong>{{ o.price|num }} ₽</strong></div>
+    {% if o.owner == user %}
+      <form method="post" action="/tx/cancel"><input type="hidden" name="offer" value="{{ o.id }}"><button class="secondary">Снять с продажи</button></form>
+    {% elif bank %}<button class="secondary" data-open="profiles">Сменить профиль</button>
+    {% else %}<button class="primary" data-open="buy-{{ o.id }}">Купить</button>{% endif %}
+  </article>
+  {% if not bank and o.owner != user %}
+  {% call modal("buy-" ~ o.id, "Купить доли") %}
+    <p>{{ car.name }} · {{ users[o.owner] }}</p>
+    {{ pair('Цена одного токена',o.price|num ~ ' ₽') }}
+    {{ pair('Доступно',o.quantity|num ~ ' ' ~ car.symbol) }}
+    <form method="post" action="/tx/buy" class="form-stack" data-calculate>
+      <input type="hidden" name="offer" value="{{ o.id }}">
+      <input type="hidden" name="price" value="{{ o.price }}">
+      {{ field('Количество токенов','quantity',1,'number',1,o.quantity) }}
+      <div class="pair"><span>К оплате</span><strong data-total></strong></div>
+      <button class="primary wide">Подтвердить покупку</button>
+    </form>
+  {% endcall %}
+  {% endif %}
+{% else %}<div class="card empty">Сейчас предложений нет. <a class="link" href="/portfolio">Перейти в портфель</a></div>{% endfor %}
+{% endblock %}

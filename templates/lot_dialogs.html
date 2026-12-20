@@ -1,0 +1,44 @@
+{% call modal("rules","Правила аукциона") %}
+  <p>Продаётся пакет из {{ a.quantity|num }} {{ car.symbol }} ({{ ratio }} выпуска). Ставка указывается за весь пакет. Начальная цена {{ a.start|num }} ₽, шаг {{ a.step|num }} ₽.</p>
+  <p>Средства лидера резервируются. Когда другой участник предлагает больше, предыдущая сумма сразу возвращается. При повышении собственной ставки резерв увеличится только на разницу.</p>
+  <p>После окончания торгов смарт-контракт передаст доли победителю, а оплату продавцу. Если ставок нет, доли вернутся продавцу.</p>
+  <p>В учебной сети продавец может завершить торги досрочно. Все суммы и права на актив условные.</p>
+  <a class="secondary wide" href="/chain">Открыть реестр {{ icon('arrow',16) }}</a>
+{% endcall %}
+
+{% if not a.closed and not bank %}
+  {% call modal("confirm-bid","Подтвердите ставку") %}
+    <div class="dialog-lot">{{ car_image(car) }}<div><strong>{{ car.name }}</strong><small>Лот № {{ a.id|code }} · {{ a.quantity|num }} {{ car.symbol }} ({{ ratio }})</small></div></div>
+    <div class="pair"><span>Ставка за пакет</span><strong id="bid-total"></strong></div>
+    <div class="pair"><span>Останется доступно</span><strong id="remaining"></strong></div>
+    <p>Сумма будет в резерве до конца аукциона или до более высокой ставки другого участника.</p>
+    <button class="primary wide" id="sign-bid">Подтвердить ставку</button>
+  {% endcall %}
+{% elif not a.closed and bank %}
+  {% call modal("end-auction","Завершить торги сейчас?") %}
+    {% if a.top %}<p>Победит {{ users[a.top.bidder] }}. Банк получит {{ a.top.amount|num }} ₽, победитель получит {{ a.quantity|num }} {{ car.symbol }}.</p>
+    {% else %}<p>Ставок нет. Все {{ a.quantity|num }} {{ car.symbol }} вернутся в портфель банка.</p>{% endif %}
+    <p>Отменить расчёт нельзя. Досрочное завершение доступно для учебной демонстрации.</p>
+    <form method="post" action="/tx/close">
+      <input type="hidden" name="auction" value="{{ a.id }}">
+      <button class="primary wide">Завершить и провести расчёт</button>
+    </form>
+  {% endcall %}
+{% endif %}
+{% call modal("record","Карточка имущества") %}
+  {{ pair('Объект', car.name) }}{{ pair('Идентификатор', 'NFT #' ~ car.id|code) }}
+  {{ pair('VIN', car.vin) }}{{ pair('Местонахождение', car.city) }}
+  {{ pair('Кредитный договор', car.case) }}{{ pair('Взыскатель', users[seller]) }}
+  {{ pair('Оценка', car.value|num ~ ' ₽') }}{{ pair('Дата токенизации', car.issued|stamp) }}
+  <p>Демонстрационная выписка из локального реестра LotChain.</p>
+  <button class="secondary wide" data-print>Распечатать выписку</button>
+{% endcall %}
+{% call modal("protocol","Протокол аукциона") %}
+  {{ pair('Лот № ' ~ a.id|code,car.name) }}{{ pair('Предмет торгов', a.quantity|num ~ ' ' ~ car.symbol) }}
+  {{ pair('Открытие',a.opened|stamp) }}{{ pair('Завершение' if a.closed else 'По плану', (a.closed or a.end)|stamp) }}
+  {{ pair('Начальная цена', a.start|num ~ ' ₽') }}{{ pair('Шаг',a.step|num ~ ' ₽') }}
+  {% for bid in a.bids %}{{ pair(bid.time|stamp('%H:%M:%S') ~ ' · ' ~ users[bid.bidder], bid.amount|num ~ ' ₽') }}{% endfor %}
+  {% if a.closed %}{{ pair('Победитель', users[a.top.bidder] if a.top else 'Торги не состоялись') }}{% endif %}
+  <p>Учебный протокол LotChain · {{ 'Торги завершены' if a.closed else 'Торги продолжаются' }}</p>
+  <button class="secondary wide" data-print>Распечатать протокол</button>
+{% endcall %}

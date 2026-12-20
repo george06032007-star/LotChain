@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Портфель{% endblock %}
+{% block main %}
+<div class="page-head">
+  <h1>Портфель</h1>
+  {% if bank %}<button class="primary" data-open="mint">{{ icon('plus',18) }} Токенизировать автомобиль</button>
+  {% else %}<a class="secondary" href="/market">{{ icon('store',18) }} Рынок долей</a>{% endif %}
+</div>
+<div class="card stats">
+  <div><small>{{ icon('wallet',18) }} Свободные средства</small><strong>{{ state.cash[user]|num }} ₽</strong></div>
+  <div><small>{{ icon('lock',17) }} Резерв по ставкам</small><strong>{{ state.held(user)|num }} ₽</strong></div>
+  <div><small>{{ icon('cube',18) }} Кошелёк · {{ users[user] }}</small><button class="copy" data-copy="{{ public[user] }}" title="Скопировать открытый ключ">{{ public[user]|short }} {{ icon('copy',17) }}</button></div>
+</div>
+<h2 class="subhead">Мои активы</h2>
+{% set owned = namespace(any=false) %}
+{% for car in state.assets.values()|list|reverse %}
+  {% set free = car.balances[user] %}
+  {% set locked = state.reserved(user, car.id) %}
+  {% set current = state.active(car.id) %}
+  {% if free + locked or car.nft_owner == user %}
+    {% set owned.any = true %}
+    <article class="card holding">
+      <div class="holding-row">
+        {{ car_image(car) }}
+        <div>
+          <div class="eyebrow">{{ icon('cube',16) }} NFT #{{ car.id|code }} · {{ car.symbol }}</div>
+          <h2>{{ car.name }}</h2>
+          <small>{{ car.vin }} · {{ car.city }}</small>
+        </div>
+        <div class="holding-total">
+          {% if car.nft_owner == user %}<strong>NFT #{{ car.id|code }}</strong><small>Весь выпуск погашен</small>
+          {% else %}<strong>{{ (free+locked)|num }} {{ car.symbol }}</strong><small>{{ (free+locked)|pct(car.supply) }} от выпуска</small>{% endif %}
+        </div>
+      </div>
+      {% if car.nft_owner == 'vault' %}
+      <div class="holding-actions">
+        <div class="quantities">Свободно <b>{{ free|num }}</b> · В резерве <b>{{ locked|num }}</b></div>
+        <div class="buttons">
+          {% if current %}<a class="secondary" href="/lots/{{current.id}}">{{ icon('gavel',17) }} К торгам</a>
+          {% elif bank and free %}<button class="primary" data-open="auction-{{ car.id }}">{{ icon('gavel',18) }} Создать аукцион</button>{% endif %}
+          {% if free %}
+            <button class="secondary" data-open="gift-{{ car.id }}">{{ icon('gift',17) }} Подарить</button>
+            <button class="{{ 'secondary' if bank else 'primary' }}" data-open="list-{{ car.id }}">Продать доли</button>
+          {% endif %}
+          {% if free == car.supply and not bank %}<button class="secondary" data-open="redeem-{{ car.id }}">Получить NFT</button>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </article>
+    {% include 'asset_forms.html' %}
+  {% endif %}
+{% endfor %}
+{% if not owned.any %}<div class="card empty">Долей пока нет. <a class="link" href="/market">Перейти на рынок {{ icon('arrow',16) }}</a></div>{% endif %}
+
+{% if state.held(user) %}
+<h2 class="subhead">Ведущие ставки</h2>
+{% for a in state.auctions.values() if not a.closed and a.top and a.top.bidder == user %}
+  <a class="card strip" href="/lots/{{a.id}}"><strong>{{ state.assets[a.asset].name }} · Лот № {{ a.id|code }}</strong>
+    {{ timer(a.end,now) }} <b>{{ a.price|num }} ₽</b>{{ icon('right',18) }}</a>
+{% endfor %}
+{% endif %}
+<h2 class="subhead">Мои предложения</h2>
+{% for o in state.offers.values() if o.owner == user %}
+  {% set car = state.assets[o.asset] %}
+  <form class="card strip" action="/tx/cancel" method="post">
+    <strong>{{ car.name }}</strong><span>{{ o.quantity|num }} {{ car.symbol }} по {{ o.price|num }} ₽</span>
+    <input type="hidden" name="offer" value="{{ o.id }}"><button class="secondary">Снять с продажи</button>
+  </form>
+{% else %}<div class="card empty">У вас нет открытых предложений.</div>{% endfor %}
+
+{% if bank %}
+{% call modal("mint", "Токенизация автомобиля", "large-modal") %}
+  <p>Перед выпуском проверьте данные. Контракт создаст уникальный NFT по VIN и зачислит доли на счёт банка.</p>
+  <form action="/tx/mint" method="post" class="form-stack">
+    <div class="form-grid">
+      {{ field('Марка и модель','name','Bugatti Chiron') }}
+      {{ field('VIN, 17 символов','vin',length=17) }}
+      {{ field('Год выпуска','year',2019,'number',1886,2100) }}
+      {{ field('Пробег, км','mileage',4200,'number',0,9999999) }}
+      {{ field('Город','city','Москва',length=40) }}
+      {{ field('Кредитный договор','case',length=40) }}
+      {{ field('Оценка, ₽','value',245000000,'number') }}
+      {{ field('Тикер долей','symbol','CHR' ~ (state.assets|length + 1),length=8) }}
+      {{ field('Размер выпуска','supply',10000,'number',2,1000000) }}
+    </div>
+    <button class="primary wide">{{ icon('cube') }} Выпустить NFT и доли</button>
+  </form>
+{% endcall %}
+{% endif %}
+{% endblock %}
